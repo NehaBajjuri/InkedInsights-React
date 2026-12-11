@@ -34,65 +34,89 @@ Inked Insights is a fully functional blog website where users can create, manage
 
 ## Installation
 
-Follow the steps below to set up the project locally:
+Requirements: Node.js 18+ and a MongoDB database (local, or a free MongoDB Atlas cluster).
 
-1. Clone the repository:
+1. Clone the repository and install dependencies:
 
    ```bash
    git clone https://github.com/NehaBajjuri/InkedInsights-React.git
+   cd InkedInsights-React
+   npm run install:all
    ```
 
-2. Navigate to the project directory:
+2. Create `server/.env` from the example and fill it in:
 
    ```bash
-   cd inkedinsights
+   cp server/.env.example server/.env
    ```
 
-3. Install dependencies for both frontend and backend:
+   | Variable | Description |
+   | --- | --- |
+   | `MONGO_URI` | MongoDB connection string (Atlas `mongodb+srv://...` for production) |
+   | `JWT_SECRET` | Long random string (32+ characters required in production) |
+   | `JWT_EXPIRES_IN` | Token lifetime, default `7d` |
+   | `PORT` | API port, default `5000` |
+   | `CLIENT_URL` | Comma-separated frontend origins allowed by CORS |
+   | `SERVE_CLIENT` | `true` to serve `client/build` from the API (single-host deploy) |
+
+3. Run in development (two terminals):
 
    ```bash
-   cd client
-   npm install
-   cd ../server
-   npm install
+   npm run dev:server   # API on http://localhost:5000
+   npm run dev:client   # React on http://localhost:3000 (proxies /api to :5000)
    ```
 
-4. Create an `.env` file in the `server` directory and add the following:
+---
 
-   ```env
-   MONGO_URI=<Your MongoDB Connection String>
-   JWT_SECRET=<Your Secret Key>
-   PORT=5000
-   ```
+## Deployment
 
-5. Start the development servers:
+**Option A, one host (Render, Railway, etc.):** use build command `npm run install:all && npm run build` and start command `npm start`. Set `NODE_ENV=production`, `SERVE_CLIENT=true`, `MONGO_URI` and `JWT_SECRET`.
 
-   ```bash
-   # In the client directory
-   npm start
+**Option B, separate hosts:** deploy `server/` as a Node service (`npm start`) with `CLIENT_URL=https://your-frontend.app`. Deploy `client/` as a static site (Vercel and Netlify both work) with `REACT_APP_API_URL=https://your-api.app/api`, and add an SPA rewrite so every route serves `index.html`.
 
-   # In the server directory
-   npm run dev
-   ```
+Health check: `GET /api/health` returns 200 when the database is connected.
 
-6. Open the app in your browser at `http://localhost:3000` (Frontend) and `http://localhost:5000` (Backend).
+---
+
+## API
+
+| Method | Endpoint | Auth | Description |
+| --- | --- | --- | --- |
+| POST | `/api/auth/register` | | `{ name, email, password }` returns `{ token, user }` |
+| POST | `/api/auth/login` | | `{ email, password }` returns `{ token, user }` |
+| GET | `/api/auth/me` | yes | Current user |
+| GET | `/api/posts` | | Query: `page`, `limit`, `category`, `search`, `author`, `sort=latest\|popular` |
+| GET | `/api/posts/categories` | | Category names with post counts |
+| GET | `/api/posts/trending` | | Most viewed posts |
+| GET | `/api/posts/mine` | yes | Your posts, including drafts |
+| GET | `/api/posts/:id` | | One post |
+| POST | `/api/posts/:id/view` | | Record a view |
+| POST | `/api/posts` | yes | `{ title, content, category, image, tags, isPublished }` |
+| PUT | `/api/posts/:id` | owner | Update a post |
+| DELETE | `/api/posts/:id` | owner | Delete a post |
+
+Send the token as `Authorization: Bearer <token>`.
 
 ---
 
 ## Folder Structure
 
 ```plaintext
-inkedinsights/
-├── client/            # React frontend
-│   ├── public/       # Public assets
-│   ├── src/          # React components, pages, and styles
-│   └── package.json  # Frontend dependencies
-├── server/            # Node.js backend
-│   ├── models/       # MongoDB schemas
-│   ├── routes/       # API endpoints
-│   ├── controllers/  # Business logic
-│   └── package.json  # Backend dependencies
-└── README.md          # Documentation
+InkedInsights-React/
+├── client/                 # React frontend (CRA)
+│   └── src/
+│       ├── api.js          # axios instance (base URL, auth header)
+│       ├── context/        # AuthContext
+│       ├── hooks/          # useApi data-fetching hook
+│       └── components/     # Header, Footer, Sidebar, posts, auth pages
+├── server/                 # Express + MongoDB API
+│   ├── config/             # env validation, DB connection
+│   ├── middleware/         # auth, error handling
+│   ├── models/             # User, Post
+│   ├── routes/             # /api/auth, /api/posts
+│   ├── app.js              # Express app
+│   └── server.js           # entry point
+└── package.json            # root helper scripts
 ```
 
 ---

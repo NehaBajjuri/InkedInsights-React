@@ -1,53 +1,86 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faUser , faClock, faComments } from '@fortawesome/free-solid-svg-icons';
+import React from "react";
+import { Link } from "react-router-dom";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faUser, faClock, faEye } from "@fortawesome/free-solid-svg-icons";
+import { authorName, categorySlug, formatDate, toParagraphs } from "../utils/format";
 
-const Post = () => {
+/**
+ * A single post in the theme's original article layout.
+ * `full` renders the whole body; otherwise an excerpt with a "Read more" link.
+ */
+const Post = ({ post, full = false, children }) => {
+  const id = post.id || post._id;
+  const created = post.createdAt || post.created_at;
+  const body = full ? toParagraphs(post.content) : [post.excerpt || post.content];
+
   return (
-    <article id="post">
+    <article id={full ? "post" : undefined} className="post">
       <div className="headings text-center">
-        <div className="category">
-          <Link to="#" className="nav-link">
-            Technology
-          </Link>
-        </div>
+        {post.category && (
+          <div className="category">
+            <Link to={`/category/${categorySlug(post.category)}`} className="nav-link">
+              {post.category}
+            </Link>
+          </div>
+        )}
 
         <div className="title">
-          <h2 className="text-title text-dark display-1">
-            I Asked ChatGPT How To Earn $1000 Online. It Was Hilarious.
-          </h2>
+          {full ? (
+            <h1 className="text-title text-dark display-1">{post.title}</h1>
+          ) : (
+            <h2 className="text-title text-dark display-1">
+              <Link to={`/post/${id}`} className="text-dark">
+                {post.title}
+              </Link>
+            </h2>
+          )}
         </div>
 
         <div className="meta">
-          <Link to="#" className="link display-2 text-secondary px-1">
-            <FontAwesomeIcon icon={faUser } />
-            Ankush
+          <Link to={post.author?.id ? `/?author=${post.author.id}` : "#"} className="link display-2 text-secondary px-1">
+            <FontAwesomeIcon icon={faUser} /> {authorName(post)}
           </Link>
-          <Link to="#" className="link display-2 text-secondary px-1">
-            <FontAwesomeIcon icon={faClock} />
-            21-Feb-2023
-          </Link>
-          <Link to="#" className="link display-2 text-secondary px-1">
-            <FontAwesomeIcon icon={faComments} />
-            2
-          </Link>
+          <span className="link display-2 text-secondary px-1">
+            <FontAwesomeIcon icon={faClock} /> {formatDate(created)}
+          </span>
+          <span className="link display-2 text-secondary px-1">
+            <FontAwesomeIcon icon={faEye} /> {post.views || 0}
+          </span>
         </div>
       </div>
 
-      <div className="thumbnail mt-3">
-        <img src="./assets/img14.jpeg" className="thumbnail" alt="ChatGPT" />
-      </div>
+      {post.image && (
+        <div className="thumbnail mt-3">
+          {full ? (
+            <img src={post.image} className="thumbnail" alt={post.title} />
+          ) : (
+            <Link to={`/post/${id}`}>
+              <img src={post.image} className="thumbnail" alt={post.title} loading="lazy" />
+            </Link>
+          )}
+        </div>
+      )}
 
       <div className="content text-dark display-2 secondary-title mt-3">
-        <p>
-          Y’all… fair warning. I have a weird sense of humor.
-        </p>
-        <p>
-          Probably because I’m Canadian. When you live where there’s snow half the year, and it’s hot enough to fry eggs on the sidewalk the other half, maybe a person can’t help being a bit off the beaten track.
-        </p>
-        {/* ... */}
+        {body.map((p, i) => (
+          <p key={i}>{p}</p>
+        ))}
+        {!full && (
+          <Link to={`/post/${id}`} className="text-primary">
+            Read more →
+          </Link>
+        )}
+        {full && post.tags?.length > 0 && (
+          <div className="d-flex flex-wrap post-tags">
+            {post.tags.map((t) => (
+              <Link key={t} to={`/?search=${encodeURIComponent(t)}`} className="nav-link btn bg-light">
+                #{t}
+              </Link>
+            ))}
+          </div>
+        )}
       </div>
+      {children}
     </article>
   );
 };
