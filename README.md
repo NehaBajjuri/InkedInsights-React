@@ -12,6 +12,9 @@ Inked Insights is a fully functional blog website where users can create, manage
 - **Create Blogs**: Users can write and publish their own blogs with ease.
 - **Explore Blogs**: Browse blogs by categories, tags, or recent posts.
 - **User Authentication**: Secure sign-up and login functionality.
+- **Engage**: Like posts, comment on them, and save drafts before publishing.
+- **AI Writing Assistant** (Claude): Draft a post from your notes, polish your writing, and get title, tag and category suggestions.
+- **AI for Readers**: One-click post summaries and "Ask AI about this post" Q&A, answered only from the post itself.
 - **Responsive Design**: Accessible on all devices - mobile, tablet, and desktop.
 - **Dynamic UI**: Powered by React for a fast and interactive user experience.
 
@@ -58,6 +61,8 @@ Requirements: Node.js 18+ and a MongoDB database (local, or a free MongoDB Atlas
    | `PORT` | API port, default `5000` |
    | `CLIENT_URL` | Comma-separated frontend origins allowed by CORS |
    | `SERVE_CLIENT` | `true` to serve `client/build` from the API (single-host deploy) |
+   | `ANTHROPIC_API_KEY` | Optional. Claude API key; turns on the AI features. Without it they're hidden and everything else works |
+   | `AI_MODEL` | Optional. Claude model, default `claude-opus-5-5` |
 
 3. Run in development (two terminals):
 
@@ -93,7 +98,18 @@ Health check: `GET /api/health` returns 200 when the database is connected.
 | POST | `/api/posts/:id/view` | | Record a view |
 | POST | `/api/posts` | yes | `{ title, content, category, image, tags, isPublished }` |
 | PUT | `/api/posts/:id` | owner | Update a post |
-| DELETE | `/api/posts/:id` | owner | Delete a post |
+| DELETE | `/api/posts/:id` | owner | Delete a post and its comments |
+| POST | `/api/posts/:id/like` | yes | Toggle your like, returns `{ liked, likeCount }` |
+| GET | `/api/posts/:id/comments` | | List comments |
+| POST | `/api/posts/:id/comments` | yes | `{ content }` |
+| DELETE | `/api/posts/:id/comments/:commentId` | comment or post author | Delete a comment |
+| PUT | `/api/auth/me` | yes | Update `{ name, bio }` |
+| GET | `/api/ai/status` | | `{ enabled }`: whether AI features are configured |
+| POST | `/api/ai/assist` | yes | `{ action: "draft" \| "improve" \| "suggest", title, content, notes, category, instruction }` |
+| GET | `/api/posts/:id/summary` | | AI summary (generated once, then cached until the post changes) |
+| POST | `/api/posts/:id/ask` | | `{ question }` returns an AI answer based only on the post |
+
+AI endpoints are rate-limited to 30 requests per 15 minutes per client.
 
 Send the token as `Authorization: Bearer <token>`.
 

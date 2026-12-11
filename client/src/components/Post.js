@@ -1,14 +1,14 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faUser, faClock, faEye } from "@fortawesome/free-solid-svg-icons";
+import { faUser, faClock, faEye, faHeart, faComments } from "@fortawesome/free-solid-svg-icons";
 import { authorName, categorySlug, formatDate, toParagraphs } from "../utils/format";
 
 /**
  * A single post in the theme's original article layout.
  * `full` renders the whole body; otherwise an excerpt with a "Read more" link.
  */
-const Post = ({ post, full = false, children }) => {
+const Post = ({ post, full = false, beforeContent = null, children }) => {
   const id = post.id || post._id;
   const created = post.createdAt || post.created_at;
   const body = full ? toParagraphs(post.content) : [post.excerpt || post.content];
@@ -43,8 +43,14 @@ const Post = ({ post, full = false, children }) => {
           <span className="link display-2 text-secondary px-1">
             <FontAwesomeIcon icon={faClock} /> {formatDate(created)}
           </span>
-          <span className="link display-2 text-secondary px-1">
+          <span className="link display-2 text-secondary px-1" title="Views">
             <FontAwesomeIcon icon={faEye} /> {post.views || 0}
+          </span>
+          <span className="link display-2 text-secondary px-1" title="Likes">
+            <FontAwesomeIcon icon={faHeart} /> {post.likeCount || 0}
+          </span>
+          <span className="link display-2 text-secondary px-1" title="Comments">
+            <FontAwesomeIcon icon={faComments} /> {post.commentCount || 0}
           </span>
         </div>
       </div>
@@ -60,6 +66,8 @@ const Post = ({ post, full = false, children }) => {
           )}
         </div>
       )}
+
+      {beforeContent}
 
       <div className="content text-dark display-2 secondary-title mt-3">
         {body.map((p, i) => (

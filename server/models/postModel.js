@@ -17,12 +17,22 @@ const postSchema = new mongoose.Schema(
     author: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
     isPublished: { type: Boolean, default: true, index: true },
     views: { type: Number, default: 0 },
+    likes: { type: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }], default: [], select: false },
+    likeCount: { type: Number, default: 0 },
+    commentCount: { type: Number, default: 0 },
+    // AI-generated summary, cleared whenever the title or content changes.
+    aiSummary: { type: String, default: "" },
   },
   { timestamps: true }
 );
 
 postSchema.index({ createdAt: -1 });
 postSchema.index({ title: "text", content: "text", tags: "text" });
+
+postSchema.pre("save", function clearStaleSummary(next) {
+  if (this.isModified("content") || this.isModified("title")) this.aiSummary = "";
+  next();
+});
 
 postSchema.virtual("excerpt").get(function excerpt() {
   const text = (this.content || "").replace(/\s+/g, " ").trim();
@@ -35,6 +45,7 @@ postSchema.set("toJSON", {
     ret.id = ret._id;
     delete ret._id;
     delete ret.__v;
+    delete ret.likes;
     return ret;
   },
 });

@@ -25,5 +25,19 @@ export const protect = async (req, _res, next) => {
   }
 };
 
+// Attaches req.user when a valid token is present; never rejects the request.
+export const optionalAuth = async (req, _res, next) => {
+  try {
+    const [scheme, token] = (req.headers.authorization || "").split(" ");
+    if (scheme === "Bearer" && token) {
+      const decoded = jwt.verify(token, env.jwtSecret);
+      req.user = (await User.findById(decoded.id)) || undefined;
+    }
+  } catch {
+    // invalid or expired token: treat as anonymous
+  }
+  next();
+};
+
 export const signToken = (user) =>
   jwt.sign({ id: user._id.toString() }, env.jwtSecret, { expiresIn: env.jwtExpiresIn });

@@ -12,6 +12,7 @@ import Categories from "./components/Categories";
 import Login from "./components/Login";
 import Register from "./components/Register";
 import NotFound from "./components/NotFound";
+import Profile from "./components/Profile";
 
 function RequireAuth({ children }) {
   const { user, ready } = useAuth();
@@ -56,6 +57,14 @@ const App = () => {
                     element={
                       <RequireAuth>
                         <BlogPost mine />
+                      </RequireAuth>
+                    }
+                  />
+                  <Route
+                    path="/profile"
+                    element={
+                      <RequireAuth>
+                        <Profile />
                       </RequireAuth>
                     }
                   />

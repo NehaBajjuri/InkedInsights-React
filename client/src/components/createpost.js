@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import api, { errorMessage } from "../api";
+import { useAuth } from "../context/AuthContext";
+import AiAssistant from "./AiAssistant";
 
 export const CATEGORIES = ["Travel", "Food", "Lifestyle", "Technology", "Fashion"];
 
@@ -11,22 +13,25 @@ const CreatePost = () => {
   const { id } = useParams();
   const editing = Boolean(id);
   const navigate = useNavigate();
+  const { user, aiEnabled } = useAuth();
   const [form, setForm] = useState(EMPTY);
   const [loading, setLoading] = useState(editing);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
+    setError("");
     if (!editing) {
       setForm(EMPTY);
+      setLoading(false);
       return;
     }
-    // Use /mine so drafts can be edited too.
+    setLoading(true);
     api
-      .get("/posts/mine")
+      .get(`/posts/${id}`)
       .then((res) => {
-        const post = res.data.find((p) => p.id === id);
-        if (!post) throw new Error("not-owner");
+        const post = res.data;
+        if (post.author?.id !== user?.id) throw new Error("not-owner");
         setForm({
           title: post.title,
           content: post.content,
@@ -37,10 +42,10 @@ const CreatePost = () => {
         });
       })
       .catch((err) =>
-        setError(err.message === "not-owner" ? "Post not found or you don't own it" : errorMessage(err, "Failed to load post"))
+        setError(err.message === "not-owner" ? "You can only edit your own posts" : errorMessage(err, "Failed to load post"))
       )
       .finally(() => setLoading(false));
-  }, [editing, id]);
+  }, [editing, id, user?.id]);
 
   const update = (field) => (e) =>
     setForm((f) => ({ ...f, [field]: e.target.type === "checkbox" ? e.target.checked : e.target.value }));
@@ -60,7 +65,7 @@ const CreatePost = () => {
     try {
       setSubmitting(true);
       const res = editing ? await api.put(`/posts/${id}`, payload) : await api.post("/posts", payload);
-      navigate(res.data.isPublished ? `/post/${res.data.id}` : "/my-posts");
+      navigate(`/post/${res.data.id}`);
     } catch (err) {
       setError(errorMessage(err, "Failed to save post"));
       setSubmitting(false);
@@ -74,6 +79,8 @@ const CreatePost = () => {
       <h2 className="text-title text-dark display-1 text-center mb-3">{editing ? "Edit Post" : "Write a New Post"}</h2>
 
       {error && <p className="alert alert-error text-center">{error}</p>}
+
+      {aiEnabled && <AiAssistant form={form} setForm={setForm} />}
 
       <form onSubmit={handleSubmit}>
         <label className="form-label secondary-title text-dark">
@@ -92,13 +99,7 @@ const CreatePost = () => {
 
         <label className="form-label secondary-title text-dark">
           Cover image URL <span className="text-secondary">(optional)</span>
-          <input
-            className="form-control"
-            type="url"
-            placeholder="https://…"
-            value={form.image}
-            onChange={update("image")}
-          />
+          <input className="form-control" type="url" placeholder="https://…" value={form.image} onChange={update("image")} />
         </label>
 
         <label className="form-label secondary-title text-dark">
@@ -116,7 +117,7 @@ const CreatePost = () => {
         </label>
 
         <button type="submit" disabled={submitting} className="btn btn-primary text-light">
-          {submitting ? "Saving…" : editing ? "Save Changes" : "Publish Post"}
+          {submitting ? "Saving…" : editing ? "Save Changes" : form.isPublished ? "Publish Post" : "Save Draft"}
         </button>
       </form>
     </section>

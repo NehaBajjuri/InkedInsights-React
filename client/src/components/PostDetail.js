@@ -4,16 +4,24 @@ import api, { errorMessage } from "../api";
 import useApi from "../hooks/useApi";
 import { useAuth } from "../context/AuthContext";
 import Post from "./Post";
+import LikeButton from "./LikeButton";
+import Comments from "./Comments";
+import AiSummary from "./AiSummary";
+import AskAi from "./AskAi";
 
 const VIEWED_KEY = "inkedinsights_viewed";
 
 function PostDetail() {
   const { id } = useParams();
-  const { user } = useAuth();
+  const { user, aiEnabled } = useAuth();
   const navigate = useNavigate();
-  const { data: post, loading, error } = useApi(`/posts/${id}`);
+  // Re-fetch when the user changes so `liked` and draft access are correct.
+  const { data: post, loading, error } = useApi(`/posts/${id}`, undefined, user?.id || "");
+  const [commentDelta, setCommentDelta] = useState(0);
   const [deleting, setDeleting] = useState(false);
   const [actionError, setActionError] = useState("");
+
+  useEffect(() => setCommentDelta(0), [id]);
 
   // Count one view per post per browser session.
   useEffect(() => {
@@ -57,8 +65,16 @@ function PostDetail() {
     );
   if (!post) return null;
 
+  const shown = { ...post, commentCount: (post.commentCount || 0) + commentDelta };
+
   return (
-    <Post post={post} full>
+    <Post
+      post={shown}
+      full
+      beforeContent={aiEnabled && post.isPublished ? <AiSummary postId={post.id} cachedSummary={post.aiSummary} /> : null}
+    >
+      {!post.isPublished && <p className="alert alert-error text-center">This is a draft. Only you can see it.</p>}
+
       {isOwner && (
         <div className="d-flex justify-content-center post-actions">
           <Link to={`/edit/${post.id}`} className="btn btn-primary text-light">
@@ -70,6 +86,9 @@ function PostDetail() {
         </div>
       )}
       {actionError && <p className="alert alert-error text-center">{actionError}</p>}
+
+      {post.isPublished && <LikeButton postId={post.id} initialLiked={post.liked} initialCount={post.likeCount} />}
+
       {post.author?.bio && (
         <div className="post-footer">
           <div className="post-author text-center py-2">
@@ -77,6 +96,12 @@ function PostDetail() {
             <p className="secondary-title text-secondary">{post.author.bio}</p>
           </div>
         </div>
+      )}
+
+      {aiEnabled && post.isPublished && <AskAi postId={post.id} />}
+
+      {post.isPublished && (
+        <Comments postId={post.id} postAuthorId={post.author?.id} onCountChange={(d) => setCommentDelta((c) => c + d)} />
       )}
     </Post>
   );

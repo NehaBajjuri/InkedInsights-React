@@ -2,10 +2,10 @@ import { useCallback, useEffect, useState } from "react";
 import api, { errorMessage } from "../api";
 
 /**
- * Fetches `url` (with optional axios `params`) and re-fetches when either changes.
- * Pass url = null to skip fetching.
+ * Fetches `url` (with optional axios `params`) and re-fetches when url, params or
+ * `refreshKey` change. Pass url = null to skip fetching.
  */
-export default function useApi(url, params) {
+export default function useApi(url, params, refreshKey = "") {
   const key = JSON.stringify(params || {});
   const [state, setState] = useState({ data: null, loading: !!url, error: null });
   const [nonce, setNonce] = useState(0);
@@ -22,7 +22,7 @@ export default function useApi(url, params) {
         if (msg) setState({ data: null, loading: false, error: msg });
       });
     return () => controller.abort();
-  }, [url, key, nonce]);
+  }, [url, key, nonce, refreshKey]);
 
   const reload = useCallback(() => setNonce((n) => n + 1), []);
   return { ...state, reload };

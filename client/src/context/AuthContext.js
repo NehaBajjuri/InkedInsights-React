@@ -6,10 +6,19 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [ready, setReady] = useState(false);
+  const [aiEnabled, setAiEnabled] = useState(false);
 
   const logout = useCallback(() => {
     localStorage.removeItem(TOKEN_KEY);
     setUser(null);
+  }, []);
+
+  useEffect(() => {
+    // Whether the server has AI features configured (hides AI buttons otherwise).
+    api
+      .get("/ai/status")
+      .then((res) => setAiEnabled(Boolean(res.data.enabled)))
+      .catch(() => setAiEnabled(false));
   }, []);
 
   useEffect(() => {
@@ -36,8 +45,19 @@ export function AuthProvider({ children }) {
     (name, email, password) => api.post("/auth/register", { name, email, password }).then(handleAuth),
     []
   );
+  const updateProfile = useCallback(
+    (fields) =>
+      api.put("/auth/me", fields).then((res) => {
+        setUser(res.data.user);
+        return res.data.user;
+      }),
+    []
+  );
 
-  const value = useMemo(() => ({ user, ready, login, register, logout }), [user, ready, login, register, logout]);
+  const value = useMemo(
+    () => ({ user, ready, aiEnabled, login, register, logout, updateProfile }),
+    [user, ready, aiEnabled, login, register, logout, updateProfile]
+  );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

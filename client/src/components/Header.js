@@ -64,8 +64,8 @@ const Header = () => {
                 <NavLink to="/create" className="nav-link">
                   Write
                 </NavLink>
-                <NavLink to="/my-posts" className="nav-link">
-                  My Posts
+                <NavLink to="/profile" className="nav-link">
+                  Profile
                 </NavLink>
                 <button type="button" className="nav-link link-button" onClick={logout} title={`Signed in as ${user.name}`}>
                   Logout

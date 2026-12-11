@@ -1,19 +1,10 @@
 import express from "express";
-import { rateLimit } from "express-rate-limit";
 import User from "../models/userModel.js";
 import { protect, signToken } from "../middleware/authMiddleware.js";
 import { asyncHandler, HttpError } from "../middleware/errorHandler.js";
+import { authLimiter } from "../middleware/rateLimits.js";
 
 const router = express.Router();
-
-// Slow down brute-force attempts on credentials.
-const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 20,
-  standardHeaders: "draft-7",
-  legacyHeaders: false,
-  message: { message: "Too many attempts, please try again in a few minutes" },
-});
 
 const str = (v) => (typeof v === "string" ? v.trim() : "");
 
@@ -54,5 +45,21 @@ router.post(
 );
 
 router.get("/me", protect, (req, res) => res.json({ user: req.user }));
+
+// PUT /api/auth/me -> update display name and bio
+router.put(
+  "/me",
+  protect,
+  asyncHandler(async (req, res) => {
+    if (req.body.name !== undefined) {
+      const name = str(req.body.name);
+      if (!name) throw new HttpError(400, "Name can't be empty");
+      req.user.name = name;
+    }
+    if (req.body.bio !== undefined) req.user.bio = str(req.body.bio);
+    await req.user.save();
+    res.json({ user: req.user });
+  })
+);
 
 export default router;

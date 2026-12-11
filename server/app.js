@@ -6,12 +6,13 @@ import cors from "cors";
 import helmet from "helmet";
 import compression from "compression";
 import morgan from "morgan";
-import { rateLimit } from "express-rate-limit";
+import { apiLimiter } from "./middleware/rateLimits.js";
 import mongoose from "mongoose";
 
 import env from "./config/env.js";
 import authRoutes from "./routes/authRoutes.js";
 import postRoutes from "./routes/postRoutes.js";
+import aiRoutes from "./routes/aiRoutes.js";
 import { errorHandler, notFound } from "./middleware/errorHandler.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -48,16 +49,7 @@ app.use(compression());
 app.use(express.json({ limit: "1mb" }));
 app.use(morgan(env.isProduction ? "combined" : "dev"));
 
-app.use(
-  "/api",
-  rateLimit({
-    windowMs: 60 * 1000,
-    limit: 300,
-    standardHeaders: "draft-7",
-    legacyHeaders: false,
-    message: { message: "Too many requests, slow down" },
-  })
-);
+app.use("/api", apiLimiter);
 
 app.get("/api/health", (_req, res) => {
   const dbUp = mongoose.connection.readyState === 1;
@@ -70,6 +62,7 @@ app.get("/api/health", (_req, res) => {
 
 app.use("/api/auth", authRoutes);
 app.use("/api/posts", postRoutes);
+app.use("/api/ai", aiRoutes);
 app.use("/api", notFound);
 
 // Optionally serve the React production build from the same host.
