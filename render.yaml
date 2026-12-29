@@ -1,0 +1,25 @@
+# Render Blueprint: one web service that runs the API and serves the React build.
+# In Render: New > Blueprint > pick this repository.
+services:
+  - type: web
+    name: inkedinsights
+    runtime: node
+    plan: free
+    branch: main
+    buildCommand: npm run install:all && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: SERVE_CLIENT
+        value: "true"
+      # Random secret created and stored by Render.
+      - key: JWT_SECRET
+        generateValue: true
+      # Render asks for this in the dashboard (MongoDB Atlas connection string).
+      - key: MONGO_URI
+        sync: false
+      # Optional: add ANTHROPIC_API_KEY in the dashboard to turn on the AI features.

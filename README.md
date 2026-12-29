@@ -75,6 +75,8 @@ Requirements: Node.js 18+ and a MongoDB database (local, or a free MongoDB Atlas
 
 ## Deployment
 
+**Render (quickest):** in Render choose New > Blueprint and pick this repository. `render.yaml` sets everything up and generates `JWT_SECRET`; you only enter `MONGO_URI` (a MongoDB Atlas connection string). Add `ANTHROPIC_API_KEY` in the dashboard to turn on the AI features.
+
 **Option A, one host (Render, Railway, etc.):** use build command `npm run install:all && npm run build` and start command `npm start`. Set `NODE_ENV=production`, `SERVE_CLIENT=true`, `MONGO_URI` and `JWT_SECRET`.
 
 **Option B, separate hosts:** deploy `server/` as a Node service (`npm start`) with `CLIENT_URL=https://your-frontend.app`. Deploy `client/` as a static site (Vercel and Netlify both work) with `REACT_APP_API_URL=https://your-api.app/api`, and add an SPA rewrite so every route serves `index.html`.
